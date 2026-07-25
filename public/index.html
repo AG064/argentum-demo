@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Argentum // Demo</title>
+  <meta name="description" content="Public no-API-keys demo of the Argentum agent framework. All responses are scripted.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050508'/%3E%3Ctext x='50%25' y='58%25' fill='%23ff3b3b' font-family='monospace' font-size='18' text-anchor='middle' font-weight='700'%3EAG%3C/text%3E%3C/svg%3E">
+  <style>
+    /* ─── Tokens ───────────────────────────────────────────────────────── */
+    :root {
+      --bg: #050508;
+      --deck: #0b0d13;
+      --deck-2: #10131b;
+      --ink: #eef0f7;
+      --muted: #a8adbf;
+      --dim: #6e7488;
+      --line: #2d3242;
+      --line-2: #444b60;
+      --accent: #ff3b3b;
+      --accent-glow: rgba(255, 59, 59, 0.35);
+      --accent-subtle: rgba(255, 59, 59, 0.12);
+      --ok: #3f9f69;
+      --warn: #d7bd55;
+      --err: #d94f55;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(255, 59, 59, 0.08), transparent),
+        linear-gradient(180deg, #080911 0%, #050508 60%, #030306 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Banner ──────────────────────────────────────────────────────── */
+    .demo-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--accent-subtle);
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .demo-banner-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    .demo-banner strong { color: var(--accent); font-weight: 600; }
+    .demo-banner-spacer { flex: 1; }
+    .demo-banner a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--dim); }
+    .demo-banner a:hover { color: var(--ink); }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* ─── Layout ──────────────────────────────────────────────────────── */
+    .shell {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 36px);
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      padding: 20px 12px;
+      border-right: 1px solid var(--line);
+      background: rgba(11, 13, 19, 0.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 20px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+    .brand-mark {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .brand-text {
+      display: flex; flex-direction: column;
+    }
+    .brand-name { font-weight: 600; font-size: 14px; letter-spacing: 0.02em; }
+    .brand-sub { font-family: var(--font-mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover { background: var(--deck-2); color: var(--ink); }
+    .nav-item.active {
+      background: var(--accent-subtle);
+      color: var(--accent);
+    }
+    .nav-icon {
+      width: 16px;
+      flex-shrink: 0;
+      color: currentColor;
+    }
+    .nav-badge {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--dim);
+    }
+
+    .sidebar-footer {
+      margin-top: 24px;
+      padding: 12px 10px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 0.05em;
+      line-height: 1.6;
+    }
+    .sidebar-footer .live-dot {
+      display: inline-block;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+      box-shadow: 0 0 4px var(--ok);
+    }
+
+    /* ─── Main ───────────────────────────────────────────────────────── */
+    .main {
+      padding: 28px 32px 60px;
+      min-width: 0;
+    }
+
+    .page-head {
+      margin-bottom: 24px;
+    }
+    .page-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+    .page-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .page-sub code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-subtle);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* ─── Stat grid ──────────────────────────────────────────────────── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      padding: 14px 16px;
+      background: var(--deck);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .stat-value.accent { color: var(--accent); }
+    .stat-foot {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ─── Card / panel ───────────────────────────────────────────────── */
+    .panel {
+      background: var(--deck);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(16, 19, 27, 0.5);
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .panel-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+    }
+    .panel-body { padding: 16px; }
+
+    /* ─── Agent list ─────────────────────────────────────────────────── */
+    .agents { display: flex; flex-direction: column; gap: 8px; }
+    .agent {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .agent-status {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--dim);
+      box-shadow: 0 0 0 3px rgba(110, 116, 136, 0.15);
+    }
+    .agent-status.online { background: var(--ok); box-shadow: 0 0 0 3px rgba(63, 159, 105, 0.18); }
+    .agent-status.idle   { background: var(--warn); box-shadow: 0 0 0 3px rgba(215, 189, 85, 0.18); }
+    .agent-status.offline{ background: var(--err); box-shadow: 0 0 0 3px rgba(217, 79, 85, 0.18); }
+    .agent-name { font-weight: 600; font-size: 14px; }
+    .agent-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .agent-stats {
+      display: flex;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .agent-stats span strong { color: var(--ink); font-weight: 600; }
+    .agent-actions { display: flex; gap: 6px; }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--deck);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: #ff5252; border-color: #ff5252; }
+    .btn.ghost { background: transparent; }
+
+    /* ─── Skills grid ────────────────────────────────────────────────── */
+    .skills {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .skill {
+      padding: 12px;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .skill-name { font-weight: 600; font-size: 13px; }
+    .skill-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+    .skill-pill.installed { background: var(--accent-subtle); color: var(--accent); border: 1px solid var(--accent); }
+    .skill-pill.available { background: transparent; color: var(--dim); border: 1px solid var(--line); }
+    .skill-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .skill-rating { margin-top: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--warn); }
+
+    /* ─── Memory list ────────────────────────────────────────────────── */
+    .memories { display: flex; flex-direction: column; gap: 8px; }
+    .memory {
+      padding: 10px 12px;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+    }
+    .memory-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .memory-title { font-size: 13px; font-weight: 600; }
+    .memory-type {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+    }
+    .memory-content { font-size: 12px; color: var(--muted); }
+
+    /* ─── Channels ───────────────────────────────────────────────────── */
+    .channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .channel-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--dim);
+    }
+    .channel-dot.on { background: var(--ok); box-shadow: 0 0 4px var(--ok); }
+    .channel-name { font-weight: 600; font-size: 13px; }
+    .channel-meta { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* ─── Logs ───────────────────────────────────────────────────────── */
+    .logs {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      max-height: 480px;
+      overflow-y: auto;
+      background: var(--bg);
+    }
+    .log-row {
+      display: grid;
+      grid-template-columns: 90px 60px 160px 1fr;
+      gap: 12px;
+      padding: 4px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .log-row:hover { background: var(--deck-2); }
+    .log-time { color: var(--dim); }
+    .log-level {
+      font-weight: 600;
+      text-align: center;
+      border-radius: 3px;
+    }
+    .log-level.DEBUG { color: var(--dim); }
+    .log-level.INFO  { color: var(--ok); }
+    .log-level.WARN  { color: var(--warn); }
+    .log-level.ERROR { color: var(--err); }
+    .log-source { color: var(--muted); }
+    .log-msg { color: var(--ink); }
+    .log-filters {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 13, 19, 0.5);
+    }
+    .log-filter {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .log-filter:hover { color: var(--ink); border-color: var(--dim); }
+    .log-filter.active { color: var(--accent); border-color: var(--accent); background: var(--accent-subtle); }
+
+    /* ─── Chat ───────────────────────────────────────────────────────── */
+    .chat {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      height: 520px;
+      background: var(--bg);
+    }
+    .chat-thread {
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--deck-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-bottom-left-radius: 2px;
+    }
+    .msg.bot .msg-meta {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--dim);
+    }
+    .msg.typing {
+      color: var(--muted);
+      font-style: italic;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      background: var(--deck);
+    }
+    .chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      border-radius: 6px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: var(--accent); }
+
+    /* ─── Settings ───────────────────────────────────────────────────── */
+    .setting {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .setting:last-child { border-bottom: none; }
+    .setting-label { font-size: 13px; font-weight: 500; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .setting-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .setting-value code {
+      color: var(--muted);
+      background: var(--bg);
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-right: 4px;
+    }
+
+    /* ─── Footer note ────────────────────────────────────────────────── */
+    .demo-footer {
+      margin-top: 32px;
+      padding: 16px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 0.05em;
+    }
+    .demo-footer a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--dim); }
+    .demo-footer a:hover { color: var(--accent); }
+
+    /* ─── Mobile ─────────────────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-item { flex: 1 1 30%; }
+      .main { padding: 20px 16px 40px; }
+      .log-row { grid-template-columns: 70px 50px 1fr; }
+      .log-source { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <span class="demo-banner-dot"></span>
+    <span><strong>Demo mode</strong> &middot; no API keys &middot; all responses scripted</span>
+    <span class="demo-banner-spacer"></span>
+    <a href="https://github.com/AG064/argentum" target="_blank" rel="noopener">github.com/AG064/argentum</a>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AG</div>
+        <div class="brand-text">
+          <span class="brand-name">Argentum</span>
+          <span class="brand-sub">v0.0.8 &middot; demo</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-tab="overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" data-tab="agents">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg>
+          Agents
+          <span class="nav-badge" id="nav-agents-badge">4</span>
+        </button>
+        <button class="nav-item" data-tab="skills">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
+          Skills
+        </button>
+        <button class="nav-item" data-tab="channels">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Channels
+        </button>
+        <button class="nav-item" data-tab="memory">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 0-7.07 17.07"/><path d="M12 22a10 10 0 0 0 7.07-17.07"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+          Memory
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Logs
+        </button>
+        <button class="nav-item" data-tab="chat">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div><span class="live-dot"></span>online</div>
+        <div style="margin-top:4px" id="uptime-line">uptime 99.9%</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Overview -->
+      <section class="tab" data-tab="overview">
+        <div class="page-head">
+          <h1 class="page-title">System overview</h1>
+          <p class="page-sub">Self-hosted agent framework, mocked here. Real Argentum runs on your box, talks to your LLM, stores state in SQLite/Postgres.</p>
+        </div>
+
+        <div class="stat-grid" id="stat-grid">
+          <div class="stat"><div class="stat-label">Uptime</div><div class="stat-value" id="s-uptime">99.9%</div><div class="stat-foot">last 30 days</div></div>
+          <div class="stat"><div class="stat-label">Active agents</div><div class="stat-value accent" id="s-active">3/4</div><div class="stat-foot">of <span id="s-total">4</span> total</div></div>
+          <div class="stat"><div class="stat-label">CPU</div><div class="stat-value" id="s-cpu">--</div><div class="stat-foot">rolling 60s</div></div>
+          <div class="stat"><div class="stat-label">Memory</div><div class="stat-value" id="s-mem">--</div><div class="stat-foot">RSS</div></div>
+          <div class="stat"><div class="stat-label">Req / min</div><div class="stat-value" id="s-rpm">--</div><div class="stat-foot">all channels</div></div>
+          <div class="stat"><div class="stat-label">Tasks done</div><div class="stat-value" id="s-tasks">--</div><div class="stat-foot">lifetime</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">How to ship real Argentum</span>
+            <span class="panel-eyebrow">3 commands</span>
+          </div>
+          <div class="panel-body">
+            <pre style="font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; color: var(--ink); background: var(--bg); padding: 14px; border-radius: 6px; border: 1px solid var(--line); overflow-x: auto;"><span style="color: var(--dim);"># 1. clone</span>
+git clone https://github.com/AG064/argentum.git
+<span style="color: var(--dim);"># 2. install (interactive, asks for API keys)</span>
+cd argentum &amp;&amp; ./install.sh
+<span style="color: var(--dim);"># 3. run</span>
+docker compose up -d</pre>
+            <p style="margin-top: 12px; font-size: 12px; color: var(--muted);">MIT licensed. Bring your own keys (Anthropic, OpenRouter, NVIDIA, local llama - any OpenAI-compatible endpoint). Dashboard on <code style="font-family: var(--font-mono); color: var(--accent); background: var(--accent-subtle); padding: 1px 5px; border-radius: 3px;">http://localhost:3000</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Agents -->
+      <section class="tab" data-tab="agents" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Agents</h1>
+          <p class="page-sub">Foreman plans, dispatches, tracks. Coder writes code. Researcher does deep dives. Writer does docs.</p>
+        </div>
+        <div class="agents" id="agents-list"></div>
+      </section>
+
+      <!-- Skills -->
+      <section class="tab" data-tab="skills" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Skills</h1>
+          <p class="page-sub">Pluggable integrations. Drop one in, register, it shows up to every agent.</p>
+        </div>
+        <div class="skills" id="skills-list"></div>
+      </section>
+
+      <!-- Channels -->
+      <section class="tab" data-tab="channels" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Channels</h1>
+          <p class="page-sub">Where messages come in. Same brain, every surface.</p>
+        </div>
+        <div class="channels" id="channels-list"></div>
+      </section>
+
+      <!-- Memory -->
+      <section class="tab" data-tab="memory" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Memory</h1>
+          <p class="page-sub">Episodic, semantic, procedural. Hierarchical store. Real version persists to SQLite/Postgres.</p>
+        </div>
+        <div class="memories" id="memory-list"></div>
+      </section>
+
+      <!-- Logs -->
+      <section class="tab" data-tab="logs" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Logs</h1>
+          <p class="page-sub">Rolling buffer. Real Argentum ships logs to stdout + optional Loki.</p>
+        </div>
+        <div class="panel">
+          <div class="log-filters" id="log-filters">
+            <button class="log-filter active" data-level="all">All</button>
+            <button class="log-filter" data-level="INFO">Info</button>
+            <button class="log-filter" data-level="WARN">Warn</button>
+            <button class="log-filter" data-level="ERROR">Error</button>
+            <button class="log-filter" data-level="DEBUG">Debug</button>
+          </div>
+          <div class="logs" id="logs-list"></div>
+        </div>
+      </section>
+
+      <!-- Chat -->
+      <section class="tab" data-tab="chat" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Chat with Coder</h1>
+          <p class="page-sub">Try <code>help</code>, <code>features</code>, <code>install</code>, <code>github</code>, <code>memory</code>, or just type anything. All replies are scripted.</p>
+        </div>
+        <div class="panel">
+          <div class="chat">
+            <div class="chat-thread" id="chat-thread">
+              <div class="msg bot">
+                Online. Coder agent, demo build. Ask me about features, install, security, or anything else - replies are hard-coded.
+                <span class="msg-meta">coder &middot; demo</span>
+              </div>
+            </div>
+            <form class="chat-form" id="chat-form" autocomplete="off">
+              <input class="chat-input" id="chat-input" name="message" placeholder="Type a message and press Enter" autofocus>
+              <button class="btn primary" type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="tab" data-tab="settings" hidden>
+        <div class="page-head">
+          <h1 class="page-title">Settings</h1>
+          <p class="page-sub">Runtime config. Real version reads <code>argentum.json</code> + env vars.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-body" id="settings-list"></div>
+        </div>
+      </section>
+
+      <div class="demo-footer">
+        Despite everything. &middot; <a href="https://ag064.eu/argentum" target="_blank" rel="noopener">back to project page</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ─── Helpers ─────────────────────────────────────────────────────────
+    const $ = (s, root = document) => root.querySelector(s);
+    const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+
+    function el(tag, attrs = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'class') node.className = v;
+        else if (k === 'html') node.innerHTML = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else if (v !== null && v !== undefined) node.setAttribute(k, v);
+      }
+      for (const c of children) {
+        if (c == null) continue;
+        if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+        else node.appendChild(c);
+      }
+      return node;
+    }
+
+    function fmtTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // ─── API ──────────────────────────────────────────────────────────────
+    async function api(path, opts = {}) {
+      const r = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      if (!r.ok) throw new Error('API ' + r.status);
+      return r.json();
+    }
+
+    // ─── Tab switching ────────────────────────────────────────────────────
+    function showTab(name) {
+      $$('.tab').forEach((t) => { t.hidden = t.dataset.tab !== name; });
+      $$('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === name));
+    }
+    $$('.nav-item').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+
+    // ─── Renderers ───────────────────────────────────────────────────────
+    function renderStats(stats) {
+      $('#s-uptime').textContent = stats.uptime;
+      $('#s-active').textContent = stats.activeAgents + '/' + stats.totalAgents;
+      $('#s-total').textContent = stats.totalAgents;
+      $('#s-cpu').textContent = stats.cpuUsage;
+      $('#s-mem').textContent = stats.memoryUsage;
+      $('#s-rpm').textContent = stats.requestsPerMinute.toLocaleString();
+      $('#s-tasks').textContent = stats.tasksCompleted.toLocaleString();
+    }
+
+    function renderAgents(agents) {
+      const list = $('#agents-list');
+      list.innerHTML = '';
+      $('#nav-agents-badge').textContent = String(agents.length);
+      for (const a of agents) {
+        const card = el('div', { class: 'agent' },
+          el('div', { class: 'agent-status ' + a.status }),
+          el('div', {},
+            el('div', { class: 'agent-name' }, a.name),
+            el('div', { class: 'agent-role' }, a.role),
+            el('div', { class: 'agent-stats' },
+              el('span', {}, el('strong', {}, a.tasksCompleted.toLocaleString()), ' tasks'),
+              el('span', {}, el('strong', {}, a.successRate + '%'), ' success'),
+              el('span', {}, el('strong', {}, (a.avgLatencyMs / 1000).toFixed(1) + 's'), ' avg'),
+            ),
+          ),
+          el('div', { class: 'agent-actions' },
+            el('button', {
+              class: 'btn ghost',
+              onclick: () => toggleAgent(a.id, 'start'),
+              disabled: a.status === 'online' ? '' : null,
+            }, 'Start'),
+            el('button', {
+              class: 'btn ghost',
+              onclick: () => toggleAgent(a.id, 'stop'),
+              disabled: a.status === 'offline' ? '' : null,
+            }, 'Stop'),
+          ),
+        );
+        list.appendChild(card);
+      }
+    }
+
+    async function toggleAgent(id, action) {
+      try {
+        const r = await api(`/api/agents/${id}/${action}`, { method: 'POST' });
+        const agents = (await api('/api/agents')).agents;
+        renderAgents(agents);
+      } catch (e) { console.error(e); }
+    }
+
+    function renderSkills(skills) {
+      const list = $('#skills-list');
+      list.innerHTML = '';
+      for (const s of skills) {
+        const card = el('div', { class: 'skill' },
+          el('div', { class: 'skill-head' },
+            el('span', { class: 'skill-name' }, s.name),
+            el('span', { class: 'skill-pill ' + (s.installed ? 'installed' : 'available') },
+              s.installed ? 'Installed' : 'Available'),
+          ),
+          el('div', { class: 'skill-desc' }, s.description),
+          el('div', { class: 'skill-rating' }, '\u2605 ' + s.rating.toFixed(1)),
+        );
+        list.appendChild(card);
+      }
+    }
+
+    function renderChannels(channels) {
+      const list = $('#channels-list');
+      list.innerHTML = '';
+      for (const c of channels) {
+        const card = el('div', { class: 'channel' },
+          el('span', { class: 'channel-dot' + (c.enabled ? ' on' : '') }),
+          el('div', {},
+            el('div', { class: 'channel-name' }, c.name),
+            el('div', { class: 'channel-meta' }, c.enabled ? `${c.lastActivity} \u00b7 ${c.messages.toLocaleString()} msgs` : 'disabled'),
+          ),
+        );
+        list.appendChild(card);
+      }
+    }
+
+    function renderMemory(memories) {
+      const list = $('#memory-list');
+      list.innerHTML = '';
+      for (const m of memories) {
+        const card = el('div', { class: 'memory' },
+          el('div', { class: 'memory-head' },
+            el('span', { class: 'memory-title' }, m.title),
+            el('span', { class: 'memory-type' }, m.type),
+          ),
+          el('div', { class: 'memory-content' }, m.content),
+        );
+        list.appendChild(card);
+      }
+    }
+
+    let logFilter = 'all';
+    function renderLogs(logs) {
+      const list = $('#logs-list');
+      list.innerHTML = '';
+      const filtered = logFilter === 'all' ? logs : logs.filter((l) => l.level === logFilter);
+      for (const l of filtered) {
+        list.appendChild(el('div', { class: 'log-row' },
+          el('span', { class: 'log-time' }, fmtTime(l.timestamp)),
+          el('span', { class: 'log-level ' + l.level }, l.level),
+          el('span', { class: 'log-source' }, l.source),
+          el('span', { class: 'log-msg' }, l.message),
+        ));
+      }
+    }
+
+    $$('.log-filter').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $$('.log-filter').forEach((b) => b.classList.toggle('active', b === btn));
+        logFilter = btn.dataset.level;
+        refreshLogs();
+      });
+    });
+
+    function renderSettings(s) {
+      const list = $('#settings-list');
+      list.innerHTML = '';
+      const rows = [
+        ['Theme', s.theme, 'dark / light / auto'],
+        ['Language', s.language, 'UI locale'],
+        ['Auto-update', String(s.autoUpdate), 'pulls new docker images on schedule'],
+        ['LLM provider', s.llmProvider, 'real Argentum: anthropic, openai, openrouter, nvidia, ollama...'],
+        ['LLM model', s.llmModel, 'real Argentum: claude-sonnet-4, gpt-4o, llama-3.3, deepseek-v3...'],
+        ['Demo mode', String(s.demoMode), 'all responses scripted, no API keys'],
+        ['Rate limit', `${s.rateLimits.perMinute}/min \u00b7 ${s.rateLimits.perHour}/h`, 'per IP'],
+        ['CORS origins', s.corsOrigins.join(', '), 'allowed iframe parents'],
+      ];
+      for (const [label, value, desc] of rows) {
+        list.appendChild(el('div', { class: 'setting' },
+          el('div', {},
+            el('div', { class: 'setting-label' }, label),
+            el('div', { class: 'setting-desc' }, desc),
+          ),
+          el('div', { class: 'setting-value', text: value }),
+        ));
+      }
+    }
+
+    // ─── Chat ────────────────────────────────────────────────────────────
+    const thread = $('#chat-thread');
+    function appendMsg(side, text, meta) {
+      const msg = el('div', { class: 'msg ' + side }, text);
+      if (meta) msg.appendChild(el('span', { class: 'msg-meta', html: meta }));
+      thread.appendChild(msg);
+      thread.scrollTop = thread.scrollHeight;
+    }
+    function appendTyping() {
+      const t = el('div', { class: 'msg bot typing', text: 'coder is typing...' });
+      thread.appendChild(t);
+      thread.scrollTop = thread.scrollHeight;
+      return t;
+    }
+
+    $('#chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $('#chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendMsg('user', text);
+      const typing = appendTyping();
+      try {
+        const r = await api('/api/chat', { method: 'POST', body: JSON.stringify({ message: text }) });
+        typing.remove();
+        appendMsg('bot', r.reply, `${r.agent} \u00b7 ${r.latencyMs}ms \u00b7 demo`);
+      } catch (err) {
+        typing.remove();
+        appendMsg('bot', 'Network error. Try again.');
+      }
+    });
+
+    // ─── Refreshers ──────────────────────────────────────────────────────
+    let _statsTimer, _logsTimer, _agentsTimer, _channelsTimer;
+    async function refreshStats() {
+      try { renderStats(await api('/api/stats')); } catch (e) {}
+    }
+    async function refreshAgents() {
+      try { const d = await api('/api/agents'); renderAgents(d.agents); } catch (e) {}
+    }
+    async function refreshChannels() {
+      try { const d = await api('/api/channels'); renderChannels(d.channels); } catch (e) {}
+    }
+    async function refreshLogs() {
+      try { const d = await api('/api/logs?limit=80&level=' + logFilter); renderLogs(d.logs); } catch (e) {}
+    }
+
+    // ─── Init ────────────────────────────────────────────────────────────
+    (async function init() {
+      // Initial fetches
+      const [stats, agents, skills, channels, memory, logs, settings] = await Promise.all([
+        api('/api/stats').catch(() => null),
+        api('/api/agents').catch(() => ({ agents: [] })),
+        api('/api/skills').catch(() => ({ skills: [] })),
+        api('/api/channels').catch(() => ({ channels: [] })),
+        api('/api/memory').catch(() => ({ memories: [] })),
+        api('/api/logs?limit=80').catch(() => ({ logs: [] })),
+        api('/api/settings').catch(() => ({})),
+      ]);
+
+      if (stats) renderStats(stats);
+      if (agents) renderAgents(agents.agents);
+      if (skills) renderSkills(skills.skills);
+      if (channels) renderChannels(channels.channels);
+      if (memory) renderMemory(memory.memories);
+      if (logs) renderLogs(logs.logs);
+      if (settings) renderSettings(settings);
+
+      // Live updates
+      _statsTimer = setInterval(refreshStats, 4000);
+      _logsTimer = setInterval(refreshLogs, 5000);
+      _agentsTimer = setInterval(refreshAgents, 12000);
+      _channelsTimer = setInterval(refreshChannels, 30000);
+    })();
+  </script>
+</body>
+</html>

@@ -6,3 +6,7 @@ node_modules/
 snaps/
 *.tmp
 git-cred-input.txt
+node_modules/
+*.tmp
+git-cred-input.txt
+snaps/
